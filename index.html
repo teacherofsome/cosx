@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cos x とは何か — 単位円で理解する</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0d0f;
+  --surface: #16161a;
+  --surface2: #1e1e24;
+  --border: rgba(255,255,255,0.07);
+  --text: #e8e6df;
+  --muted: rgba(232,230,223,0.45);
+  --hint: rgba(232,230,223,0.22);
+  --blue: #5b9cf6;
+  --blue-dim: rgba(91,156,246,0.15);
+  --orange: #f0845a;
+  --orange-dim: rgba(240,132,90,0.15);
+  --green: #4ecb8d;
+  --green-dim: rgba(78,203,141,0.12);
+  --accent: #c9b8ff;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: 0;
+}
+
+header {
+  padding: 48px 40px 32px;
+  border-bottom: 1px solid var(--border);
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 500px;
+}
+
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 40px 80px;
+}
+
+.viz-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 32px;
+}
+
+.viz-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+
+@media (max-width: 600px) {
+  header { padding: 32px 20px 24px; }
+  main { padding: 24px 20px 60px; }
+  .viz-inner { grid-template-columns: 1fr; }
+  h1 { font-size: 26px; }
+}
+
+.panel {
+  padding: 24px;
+}
+
+.panel + .panel {
+  border-left: 1px solid var(--border);
+}
+
+@media (max-width: 600px) {
+  .panel + .panel { border-left: none; border-top: 1px solid var(--border); }
+}
+
+.panel-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--hint);
+  margin-bottom: 16px;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+}
+
+.controls {
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.slider-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.angle-display {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  min-width: 60px;
+  text-align: right;
+}
+
+input[type=range] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+}
+
+.stat {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.stat-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-family: 'DM Mono', monospace;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.stat.cos .stat-label { color: var(--blue); }
+.stat.cos .stat-value { color: var(--blue); }
+.stat.sin .stat-label { color: var(--orange); }
+.stat.sin .stat-value { color: var(--orange); }
+.stat.angle .stat-label { color: var(--accent); }
+.stat.angle .stat-value { color: var(--accent); }
+
+.legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 0 24px 20px;
+}
+
+.leg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.leg-line {
+  width: 24px; height: 3px;
+  border-radius: 2px;
+}
+
+.explanation {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 32px;
+  margin-bottom: 24px;
+}
+
+.explanation h2 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 20px;
+  font-weight: 400;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.explanation p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+  margin-bottom: 10px;
+}
+
+.explanation p:last-child { margin-bottom: 0; }
+
+.highlight {
+  color: var(--blue);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  background: var(--blue-dim);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.hl-o { color: var(--orange); background: var(--orange-dim); }
+.hl-g { color: var(--green); background: var(--green-dim); }
+.hl-p { color: var(--accent); background: rgba(201,184,255,0.12); }
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 24px 40px;
+  max-width: 900px;
+  margin: 0 auto;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--hint);
+  letter-spacing: .06em;
+}
+
+@media (max-width: 600px) {
+  footer { padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">数学の視覚化 / trigonometry</p>
+  <h1>cos x とは何か</h1>
+  <p class="subtitle">単位円上の点の x 座標を追うだけで、すべてがわかる。</p>
+</header>
+
+<main>
+
+  <div class="viz-card">
+    <div class="viz-inner">
+      <div class="panel">
+        <p class="panel-label">単位円</p>
+        <canvas id="circle-canvas" height="260"></canvas>
+      </div>
+      <div class="panel">
+        <p class="panel-label">cos x のグラフ</p>
+        <canvas id="graph-canvas" height="260"></canvas>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="leg"><div class="leg-line" style="background:var(--blue)"></div>cos θ（x 座標）</div>
+      <div class="leg"><div class="leg-line" style="background:var(--orange)"></div>sin θ（y 座標）</div>
+      <div class="leg"><div class="leg-line" style="background:var(--green);border-radius:50%;width:10px;height:10px"></div>現在の点</div>
+    </div>
+
+    <div class="controls">
+      <div class="slider-row">
+        <span class="slider-label">角度 θ</span>
+        <input type="range" min="0" max="6280" value="0" id="sl" step="1">
+        <span class="angle-display" id="angle-lbl">0°</span>
+      </div>
+      <div class="stats">
+        <div class="stat angle">
+          <div class="stat-label">θ (rad)</div>
+          <div class="stat-value" id="rad-v">0.000</div>
+        </div>
+        <div class="stat cos">
+          <div class="stat-label">cos θ</div>
+          <div class="stat-value" id="cos-v">1.000</div>
+        </div>
+        <div class="stat sin">
+          <div class="stat-label">sin θ</div>
+          <div class="stat-value" id="sin-v">0.000</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="explanation">
+    <h2>なぜ θ = 0 で最大になるのか</h2>
+    <p>
+      <span class="highlight hl-p">cos θ</span> は単位円（半径 1 の円）上の点の <span class="highlight">x 座標</span> として定義されます。
+      θ = 0 のとき、点は円の一番右（1, 0）にあります。これが x 座標の最大値 <span class="highlight">1</span> です。
+    </p>
+    <p>
+      θ が 0 からズレると、点は上下に動き始め、x 座標は必ず 1 より小さくなります。
+      θ = π/2（90°）で点は真上（0, 1）に来て cos = <span class="highlight">0</span>、
+      θ = π（180°）で一番左（-1, 0）になり cos = <span class="highlight">-1</span>（最小値）。
+    </p>
+    <p>
+      2π（360°）回転して戻ってくると x 座標も 1 に戻る。これが <span class="highlight hl-p">cos の周期性</span>の正体です。
+    </p>
+  </div>
+
+  <div class="explanation">
+    <h2>(cos x)' = −sin x の直感</h2>
+    <p>
+      スライダーを動かすと、グラフ上の緑の点が <span class="highlight">cos x の現在の「傾き」</span> を持っています。
+      θ = 0 では頂点にいるので傾きは <span class="highlight">0</span>（<code style="font-family:'DM Mono';font-size:12px;color:var(--orange)">−sin 0 = 0</code> ✓）。
+    </p>
+    <p>
+      θ = π/2 では急降下中なので傾きは <span class="highlight">−1</span>（<code style="font-family:'DM Mono';font-size:12px;color:var(--orange)">−sin π/2 = −1</code> ✓）。
+      傾きの変化を関数にしたものが <span class="highlight hl-o">−sin x</span> そのものです。
+    </p>
+  </div>
+
+</main>
+
+<footer>
+  cos x — unit circle visualization &nbsp;·&nbsp; スライダーを動かして探索してください
+</footer>
+
+<script>
+const sl = document.getElementById('sl');
+const angleEl = document.getElementById('angle-lbl');
+const cosEl = document.getElementById('cos-v');
+const sinEl = document.getElementById('sin-v');
+const radEl = document.getElementById('rad-v');
+const circleCanvas = document.getElementById('circle-canvas');
+const graphCanvas = document.getElementById('graph-canvas');
+const cCtx = circleCanvas.getContext('2d');
+const gCtx = graphCanvas.getContext('2d');
+
+const BLUE = '#5b9cf6';
+const ORANGE = '#f0845a';
+const GREEN = '#4ecb8d';
+const ACCENT = '#c9b8ff';
+const GRID = 'rgba(255,255,255,0.06)';
+const AXIS = 'rgba(255,255,255,0.16)';
+const LABEL = 'rgba(255,255,255,0.3)';
+const SURFACE = '#16161a';
+
+function setupCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.offsetWidth;
+  const h = canvas.offsetHeight || 260;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { w, h, ctx };
+}
+
+function drawCircle(θ) {
+  const { w, h, ctx } = setupCanvas(circleCanvas);
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h / 2;
+  const r = Math.min(w, h) / 2 - 24;
+
+  ctx.strokeStyle = GRID; ctx.lineWidth = 0.5;
+  [0.5, 1].forEach(f => {
+    ctx.beginPath(); ctx.arc(cx, cy, r * f, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  ctx.strokeStyle = AXIS; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx - r - 14, cy); ctx.lineTo(cx + r + 14, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy - r - 14); ctx.lineTo(cx, cy + r + 14); ctx.stroke();
+
+  const px = cx + r * Math.cos(θ);
+  const py = cy - r * Math.sin(θ);
+
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py);
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py);
+  ctx.strokeStyle = ORANGE; ctx.lineWidth = 2;
+  ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy);
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 3; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2);
+  ctx.fillStyle = GREEN; ctx.fill();
+  ctx.strokeStyle = SURFACE; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.font = '500 12px "DM Mono", monospace';
+  ctx.fillStyle = BLUE; ctx.textAlign = 'center';
+  const cosV = Math.cos(θ);
+  ctx.fillText('cos θ', cx + (px - cx) / 2, cy + (cosV >= 0 ? 20 : -10));
+
+  ctx.fillStyle = LABEL; ctx.font = '11px "DM Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('1', cx + r + 10, cy - 4);
+  ctx.fillText('-1', cx - r - 10, cy - 4);
+  ctx.fillText('0', cx + 8, cy - 6);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.22, 0, -θ, θ < 0);
+  ctx.strokeStyle = ACCENT; ctx.lineWidth = 1.5;
+  ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]);
+}
+
+function drawGraph(θ) {
+  const { w, h, ctx } = setupCanvas(graphCanvas);
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = { l: 16, r: 16, t: 20, b: 28 };
+  const gw = w - pad.l - pad.r;
+  const gh = h - pad.t - pad.b;
+  const cy = pad.t + gh / 2;
+  const amp = gh / 2 - 4;
+
+  function gx(t) { return pad.l + (t / (Math.PI * 2)) * gw; }
+  function gy(v) { return cy - v * amp; }
+
+  ctx.strokeStyle = GRID; ctx.lineWidth = 0.5;
+  [-1, -0.5, 0.5, 1].forEach(y => {
+    ctx.beginPath(); ctx.moveTo(pad.l, gy(y)); ctx.lineTo(w - pad.r, gy(y)); ctx.stroke();
+  });
+  [0, 0.5, 1, 1.5, 2].forEach(f => {
+    const x = gx(f * Math.PI);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+  });
+
+  ctx.strokeStyle = AXIS; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, cy); ctx.lineTo(w - pad.r, cy); ctx.stroke();
+
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 400; i++) {
+    const t = (i / 400) * Math.PI * 2;
+    i === 0 ? ctx.moveTo(gx(t), gy(Math.cos(t))) : ctx.lineTo(gx(t), gy(Math.cos(t)));
+  }
+  ctx.stroke();
+
+  const clampedθ = ((θ % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const dotX = gx(clampedθ);
+  const dotY = gy(Math.cos(θ));
+
+  ctx.beginPath();
+  ctx.moveTo(dotX, pad.t);
+  ctx.lineTo(dotX, h - pad.b);
+  ctx.strokeStyle = 'rgba(201,184,255,0.15)'; ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+  const slope = -Math.sin(θ);
+  const tLen = gw * 0.08;
+  ctx.beginPath();
+  ctx.moveTo(dotX - tLen, dotY - slope * tLen * (gh / gw) * (gw / gw));
+  ctx.lineTo(dotX + tLen, dotY + slope * tLen * (gh / gw) * (gw / gw));
+  ctx.strokeStyle = GREEN; ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+  ctx.beginPath(); ctx.arc(dotX, dotY, 5, 0, Math.PI * 2);
+  ctx.fillStyle = GREEN; ctx.fill();
+  ctx.strokeStyle = SURFACE; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.fillStyle = LABEL; ctx.font = '10px "DM Mono", monospace'; ctx.textAlign = 'center';
+  ctx.fillText('0', pad.l, h - 6);
+  ctx.fillText('π', gx(Math.PI), h - 6);
+  ctx.fillText('2π', gx(Math.PI * 2), h - 6);
+  ctx.fillText('1', pad.l - 6, gy(1) + 4);
+  ctx.fillText('-1', pad.l - 6, gy(-1) + 4);
+}
+
+function update() {
+  const val = +sl.value;
+  const θ = (val / 6280) * Math.PI * 2;
+  const deg = Math.round((val / 6280) * 360);
+  const cosV = Math.cos(θ);
+  const sinV = Math.sin(θ);
+
+  angleEl.textContent = deg + '°';
+  cosEl.textContent = cosV.toFixed(3);
+  sinEl.textContent = sinV.toFixed(3);
+  radEl.textContent = θ.toFixed(3);
+
+  drawCircle(θ);
+  drawGraph(θ);
+}
+
+sl.addEventListener('input', update);
+window.addEventListener('resize', update);
+update();
+</script>
+</body>
+</html>
